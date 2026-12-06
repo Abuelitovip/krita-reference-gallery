@@ -2,6 +2,9 @@
 
 *[Español más abajo](#español)*
 
+[![Watch the demo](https://img.youtube.com/vi/R6xvTdu7IP8/maxresdefault.jpg)](https://www.youtube.com/watch?v=R6xvTdu7IP8)
+<br><sub>▶️ Click to watch the demo video on YouTube</sub>
+
 A Krita docker that shows the images in a folder as thumbnails (for example, pose references).
 Anything you add, delete or rename in the folder shows up on its own.
 
