@@ -1,0 +1,74 @@
+GALERÍA DE REFERENCIAS para Krita
+=================================
+
+Complemento no oficial. Añade a Krita un panel con las miniaturas de las imágenes de una
+carpeta (por ejemplo, poses de referencia). Lo que añadas, borres o renombres en la carpeta
+aparece en el panel solo.
+  - Clic en una imagen: copia su nombre para pegarlo en el prompt (Ctrl+clic: varias).
+  - Arrastrar una miniatura al lienzo la añade al dibujo. Clic derecho: más opciones
+    (copiar imagen, insertar como capa, abrir como documento, mostrar en el Explorador).
+  - Cada subcarpeta es una categoría (desplegable de arriba). Buscador por nombre.
+  - Botón verde: guarda en la galería la selección del lienzo (o el lienzo entero),
+    con el nombre y la categoría que elijas. La imagen nueva se marca en verde un momento.
+  - Botón "?": ayuda con pestañas y el estado de todo (carpeta, AI Diffusion, estilo, modelo).
+  - En español y en inglés; sigue el idioma de Krita. Se pueden añadir más idiomas.
+
+Con Krita AI Diffusion (opcional)
+---------------------------------
+  Si tienes el plugin Krita AI Diffusion (Acly), la galería le añade al abrir Krita el estilo
+  "Maniquí de referencia (Galería)": maniquíes sin cara sobre fondo blanco, para crear tus
+  propias poses. Viene preparado para DreamShaper 8 (SD 1.5), recomendado por ser rápido,
+  pero sirve cualquier modelo: se cambia en la configuración del estilo. El instalador NO
+  descarga ningún modelo. Si cambias el estilo, la galería no lo sobrescribe.
+
+Requisitos
+----------
+  - Krita 5.2 o superior (Windows).
+  - Para el instalador: Python 3.8 o superior. Si tienes el servidor local de AI Diffusion,
+    usa su Python y no hace falta instalar nada más. Si no hay Python, mira "Instalar a mano".
+
+Cómo instalar
+-------------
+  1. Cierra Krita del todo.
+  2. Descomprime este zip en cualquier carpeta.
+  3. (Opcional) Doble clic en COMPROBAR.bat: dice qué hay y qué falta, sin cambiar nada.
+  4. Doble clic en INSTALAR.bat.
+     - Copia el complemento a %APPDATA%\krita\pykrita\galeria_referencias y lo activa.
+     - Si ya había una versión, antes la guarda en
+       %APPDATA%\krita\copias_plugin\galeria_referencias_antes_FECHA
+       y conserva los idiomas que hubieras añadido tú.
+  5. Abre Krita. Si el panel no aparece: Preferencias > Paneles > Galería de referencias.
+  6. En el panel pulsa "Carpeta…" y elige la carpeta con tus imágenes.
+
+Instalar a mano (sin Python)
+----------------------------
+  1. Cierra Krita.
+  2. Copia lo que hay dentro de la carpeta "plugin" (la carpeta galeria_referencias y el
+     archivo galeria_referencias.desktop) en %APPDATA%\krita\pykrita
+  3. Abre Krita: Preferencias > Configurar Krita > Gestor de complementos de Python >
+     marca "Galería de referencias" y reinicia Krita.
+
+Cómo desinstalar
+----------------
+  Cierra Krita y haz doble clic en DESINSTALAR.bat. Borra el complemento y lo desactiva.
+  NO borra tus imágenes, ni los ajustes de la galería, ni el estilo de AI Diffusion (si ya
+  no lo quieres, bórralo desde la lista de estilos de AI Diffusion).
+
+Añadir un idioma
+----------------
+  En %APPDATA%\krita\pykrita\galeria_referencias\idiomas copia en.json, renómbralo con el
+  código de tu idioma (fr.json, de.json, pt.json…) y cambia solo los textos de la derecha.
+  El botón "?" del panel tiene un acceso directo a esa carpeta y un selector de idioma.
+
+Casos especiales
+----------------
+  - Si Krita guarda sus datos en otra carpeta, ejecuta desde una consola:
+      INSTALAR.bat --krita-datos "RUTA\krita" --kritarc "RUTA\kritarc"
+  - Windows "Acceso controlado a carpetas": si guardar desde el lienzo falla en Imágenes,
+    añade krita.exe a las aplicaciones permitidas (el panel explica dónde).
+
+Contenido
+---------
+  INSTALAR.bat / DESINSTALAR.bat / COMPROBAR.bat               lanzadores (doble clic)
+  herramientas\instalar.py, herramientas\lanzar.ps1            el instalador
+  plugin\galeria_referencias, plugin\galeria_referencias.desktop  el complemento para Krita

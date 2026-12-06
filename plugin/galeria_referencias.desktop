@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Service
+ServiceTypes=Krita/PythonPlugin
+X-KDE-Library=galeria_referencias
+X-Python-2-Compatible=false
+Name=Reference Gallery
+Name[es]=Galería de referencias
+Comment=Thumbnail panel for the images in a folder; updates automatically. If Krita AI Diffusion is installed, adds a reference mannequin style to it.
+Comment[es]=Panel con miniaturas de las imágenes de una carpeta; se actualiza solo. Si está Krita AI Diffusion, le añade un estilo de maniquí de referencia.
