@@ -1,6 +1,10 @@
-# Reference Gallery for Krita · Galería de referencias para Krita
+# 🖼️ Reference Gallery for Krita · Galería de referencias para Krita
 
 *[Español más abajo](#español)*
+
+![Krita](https://img.shields.io/badge/Krita-5.2%2B-3860A8?logo=krita&logoColor=white)
+![Platform](https://img.shields.io/badge/platform-Windows-0078D6?logo=windows&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
 [![Watch the demo](https://img.youtube.com/vi/R6xvTdu7IP8/maxresdefault.jpg)](https://www.youtube.com/watch?v=R6xvTdu7IP8)
 <br><sub>▶️ Click to watch the demo video on YouTube</sub>
@@ -8,17 +12,17 @@
 A Krita docker that shows the images in a folder as thumbnails (for example, pose references).
 Anything you add, delete or rename in the folder shows up on its own.
 
-- **Click** an image to copy its name, ready to paste into an AI prompt (**Ctrl+click** for several).
-- **Drag** a thumbnail onto the canvas to add it. **Right click** for more: copy image, insert as layer,
+- 🖱️ **Click** an image to copy its name, ready to paste into an AI prompt (**Ctrl+click** for several).
+- 🎯 **Drag** a thumbnail onto the canvas to add it. **Right click** for more: copy image, insert as layer,
   open as document, show in Explorer.
-- Each **subfolder is a category**. Search by name. Adjustable thumbnail size.
-- **Green button**: saves the canvas selection (or the whole canvas) to the gallery, with the name and
+- 📁 Each **subfolder is a category**. Search by name. Adjustable thumbnail size.
+- 💾 **Green button**: saves the canvas selection (or the whole canvas) to the gallery, with the name and
   category you choose. The new image is briefly highlighted.
-- **"?" button**: help in tabs, plus a status check (folder, Krita AI Diffusion, style, model).
-- **English and Spanish**, following Krita's language. More languages can be added without touching
+- ❓ **"?" button**: help in tabs, plus a status check (folder, Krita AI Diffusion, style, model).
+- 🌐 **English and Spanish**, following Krita's language. More languages can be added without touching
   the code (see below).
 
-### With Krita AI Diffusion (optional)
+### 🤖 With Krita AI Diffusion (optional)
 
 If you use [Krita AI Diffusion](https://github.com/Acly/krita-ai-diffusion), the gallery adds a
 **"Reference Mannequin (Gallery)"** style to it when Krita starts: faceless mannequins on a white
@@ -26,7 +30,7 @@ background, to create your own pose references. It is set up for DreamShaper 8 (
 fast, but any model works. Nothing is downloaded, and if you edit the style the gallery never
 overwrites it.
 
-### Install (Windows)
+### 📦 Install (Windows)
 
 1. Download `galeria_referencias_krita.zip` from [Releases](../../releases) and unzip it anywhere.
 2. Close Krita completely.
@@ -44,7 +48,7 @@ deletes your images, the gallery settings or the AI Diffusion style.
 
 Requires Krita 5.2 or later.
 
-### Add a language
+### 🌐 Add a language
 
 Copy `idiomas/en.json`, rename it with your language code (`fr.json`, `de.json`, `pt.json`…) and
 change only the text on the right of each line. The left side (`btn_folder`, `tip_save`…) is an
@@ -53,28 +57,28 @@ to English. The language can be switched instantly from the "?" window.
 
 ---
 
-## Español
+## 🖼️ Español
 
 Un panel para Krita que muestra en miniatura las imágenes de una carpeta (por ejemplo, poses de
 referencia). Lo que añadas, borres o renombres en la carpeta aparece solo.
 
-- **Clic** en una imagen: copia su nombre para pegarlo en el prompt de la IA (**Ctrl+clic**: varias).
-- **Arrastrar** una miniatura al lienzo la añade. **Clic derecho**: copiar imagen, insertar como capa,
+- 🖱️ **Clic** en una imagen: copia su nombre para pegarlo en el prompt de la IA (**Ctrl+clic**: varias).
+- 🎯 **Arrastrar** una miniatura al lienzo la añade. **Clic derecho**: copiar imagen, insertar como capa,
   abrir como documento, mostrar en el Explorador.
-- Cada **subcarpeta es una categoría**. Buscador por nombre. Tamaño de miniaturas ajustable.
-- **Botón verde**: guarda en la galería la selección del lienzo (o el lienzo entero), con el nombre y
+- 📁 Cada **subcarpeta es una categoría**. Buscador por nombre. Tamaño de miniaturas ajustable.
+- 💾 **Botón verde**: guarda en la galería la selección del lienzo (o el lienzo entero), con el nombre y
   la categoría que elijas. La imagen nueva se marca en verde un momento.
-- **Botón "?"**: ayuda con pestañas y comprobación del estado (carpeta, Krita AI Diffusion, estilo, modelo).
-- **Español e inglés**, según el idioma de Krita. Se pueden añadir idiomas sin tocar el código.
+- ❓ **Botón "?"**: ayuda con pestañas y comprobación del estado (carpeta, Krita AI Diffusion, estilo, modelo).
+- 🌐 **Español e inglés**, según el idioma de Krita. Se pueden añadir idiomas sin tocar el código.
 
-### Con Krita AI Diffusion (opcional)
+### 🤖 Con Krita AI Diffusion (opcional)
 
 Si usas [Krita AI Diffusion](https://github.com/Acly/krita-ai-diffusion), al abrir Krita la galería
 le añade el estilo **"Maniquí de referencia (Galería)"**: maniquíes sin cara sobre fondo blanco, para
 crear tus propias poses. Viene preparado para DreamShaper 8 (SD 1.5) por ser rápido, pero sirve
 cualquier modelo. No se descarga nada y, si cambias el estilo, la galería no lo sobrescribe.
 
-### Instalar (Windows)
+### 📦 Instalar (Windows)
 
 1. Descarga `galeria_referencias_krita.zip` desde [Releases](../../releases) y descomprímelo.
 2. Cierra Krita del todo.
@@ -93,7 +97,7 @@ Al desinstalar no se borran tus imágenes, los ajustes ni el estilo de AI Diffus
 
 Necesita Krita 5.2 o superior.
 
-### Añadir un idioma
+### 🌐 Añadir un idioma
 
 Copia `idiomas/en.json`, renómbralo con el código de tu idioma (`fr.json`, `de.json`, `pt.json`…) y
 cambia solo el texto de la derecha de cada línea. La parte de la izquierda (`btn_folder`,
