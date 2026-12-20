@@ -48,6 +48,29 @@ def nombre(ruta):
     return os.path.splitext(os.path.basename(ruta))[0]
 
 
+def todas_las_capas(doc):
+    pendientes, capas = list(doc.rootNode().childNodes()), []
+    while pendientes:
+        n = pendientes.pop()
+        capas.append(n)
+        pendientes.extend(n.childNodes())
+    return capas
+
+
+def renombrar_capas_nuevas(antes, nombres, intentos=25):
+    """Busca durante unos segundos las capas que no estaban (Krita las añade tras el menú de soltar)
+    y les pone los nombres de las imágenes arrastradas, en orden."""
+    doc = Krita.instance().activeDocument()
+    if doc is not None:
+        nuevas = [n for n in todas_las_capas(doc) if n.uniqueId() not in antes]
+        if nuevas:
+            for capa, nom in zip(reversed(nuevas), nombres):
+                capa.setName(nom)
+            return
+    if intentos > 0:
+        QTimer.singleShot(200, lambda: renombrar_capas_nuevas(antes, nombres, intentos - 1))
+
+
 def fecha_mod(ruta):
     try:
         return os.path.getmtime(ruta)
@@ -133,6 +156,16 @@ class ListaMiniaturas(QListWidget):
         datos = QMimeData()
         datos.setUrls([QUrl.fromLocalFile(i.data(RUTA)) for i in items])
         return datos
+
+    def startDrag(self, acciones):
+        # Al soltar en el lienzo, Krita abre la imagen y copia su capa, que se llama «Fondo»: se le pone
+        # el nombre de la imagen a las capas nuevas que aparezcan justo después de soltar.
+        rutas = [i.data(RUTA) for i in self.selectedItems()]
+        doc = Krita.instance().activeDocument()
+        antes = {n.uniqueId() for n in todas_las_capas(doc)} if doc is not None else set()
+        super().startDrag(acciones)
+        if rutas:
+            renombrar_capas_nuevas(antes, [nombre(r) for r in rutas])
 
 
 class PanelGaleria(DockWidget):
