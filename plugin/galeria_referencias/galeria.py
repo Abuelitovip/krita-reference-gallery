@@ -9,12 +9,12 @@ import subprocess
 import weakref
 
 from krita import DockWidget, DockWidgetFactory, DockWidgetFactoryBase, Krita  # type: ignore
-from PyQt5.QtCore import (QByteArray, QFileSystemWatcher, QLocale, QMimeData, QPointF, QSettings, QSize,
+from PyQt5.QtCore import (QByteArray, QFileSystemWatcher, QLocale, QMimeData, QPoint, QPointF, QSettings, QSize,
                           QStandardPaths, Qt, QTimer, QUrl)
 from PyQt5.QtGui import (QBrush, QColor, QFont, QIcon, QImage, QImageReader, QPainter, QPainterPath, QPalette, QPen, QPixmap,
                          QPolygonF)
 from PyQt5.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame,
-                             QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem,
+                             QFormLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem,
                              QMenu, QMessageBox, QScrollArea, QSizePolicy, QSlider, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
 EXTENSIONES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
@@ -23,6 +23,25 @@ TAM_CACHE = 256          # las miniaturas se guardan a este tamaño; la vista la
 NO_VALIDOS = '<>:"/\\|?*'
 RUTA = Qt.UserRole
 LOTE = 6                 # miniaturas generadas por tic, para no congelar Krita
+
+
+def a_papelera(ruta):
+    """Envía un archivo a la Papelera de reciclaje de Windows; en otros sistemas, lo borra."""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        class SHFILEOPSTRUCTW(ctypes.Structure):
+            _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", wintypes.LPCWSTR),
+                        ("pTo", wintypes.LPCWSTR), ("fFlags", ctypes.c_uint16), ("fAnyOperationsAborted", wintypes.BOOL),
+                        ("hNameMappings", ctypes.c_void_p), ("lpszProgressTitle", wintypes.LPCWSTR)]
+        op = SHFILEOPSTRUCTW(None, 3, os.path.abspath(ruta) + "\0", None, 0x40 | 0x10 | 0x400 | 0x4, False, None, None)
+        return ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op)) == 0 and not os.path.exists(ruta)
+    try:
+        os.remove(ruta)
+        return True
+    except OSError:
+        return False
 
 
 def nombre(ruta):
@@ -119,19 +138,19 @@ class ListaMiniaturas(QListWidget):
 class PanelGaleria(DockWidget):
     def __init__(self):
         super().__init__()
-        self.carpeta = leer_ajuste("carpeta", "")
-        if not self.carpeta:
-            por_defecto = os.path.join(os.path.expanduser("~"), "Pictures", "Referencias")
-            if os.path.isdir(por_defecto):
-                self.carpeta = por_defecto
-        self.seccion_guardada = leer_ajuste("seccion", "")   # "" = todas las categorías
+        # Galería activa: un nombre de la lista de galerías; cada una tiene su carpeta, categoría y tamaño.
+        self.activa = leer_ajuste("galeria_activa", "")
+        self.carpeta = ""
+        lista = galerias()
+        if not buscar_galeria(lista, self.activa):
+            self.activa = lista[0]["nombre"] if lista else ""
+        g = buscar_galeria(lista, self.activa) or {}
+        self.seccion_guardada = g.get("seccion", "")   # "" = todas las categorías
         self.mostrar_nombres = leer_ajuste("nombres", "true") == "true"
-        try:
-            tam = int(leer_ajuste("tamano", "110"))
-        except ValueError:
-            tam = 110
+        tam = tamano_galeria(g)
 
         self.archivos = []
+        self.secciones = []
         self.cache = {}          # ruta -> (fecha, QIcon)
         self.pendientes = []
         self.generacion = 0
@@ -160,6 +179,7 @@ class PanelGaleria(DockWidget):
         self.fin_resalte.setInterval(4000)
         self.fin_resalte.timeout.connect(self._quitar_resalte)
 
+        self.rellenar_galerias()
         self.aplicar_tamano(tam)
         self.recargar()
 
@@ -172,8 +192,24 @@ class PanelGaleria(DockWidget):
         capa.setContentsMargins(2, 2, 2, 2)
         capa.setSpacing(3)
 
+        # Fila de galerías: desplegable para cambiar de galería y botón con sus opciones.
+        fila0 = QHBoxLayout()
+        self.combo_galeria = QComboBox()
+        self.combo_galeria.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_galeria.setMinimumContentsLength(8)
+        self.combo_galeria.setIconSize(QSize(16, 16))
+        self.combo_galeria.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.combo_galeria.customContextMenuRequested.connect(
+            lambda pos: self.menu_galerias(self.combo_galeria.mapToGlobal(pos)))
+        self.combo_galeria.currentIndexChanged.connect(self._cambio_galeria)
+        self.boton_galerias = boton("", t("tip_gallery_menu"), None, "galerias")
+        self.boton_galerias.clicked.connect(
+            lambda: self.menu_galerias(self.boton_galerias.mapToGlobal(QPoint(0, self.boton_galerias.height()))))
+        fila0.addWidget(self.combo_galeria, 1)
+        fila0.addWidget(self.boton_galerias)
+        capa.addLayout(fila0)
+
         fila1 = QHBoxLayout()
-        self.boton_carpeta = boton(t("btn_folder"), t("tip_folder"), self.elegir_carpeta, "carpeta")
         self.combo = QComboBox()
         self.combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.combo.setMinimumContentsLength(6)
@@ -182,7 +218,6 @@ class PanelGaleria(DockWidget):
         self.boton_guardar = boton("", t("tip_save"), self.guardar_desde_lienzo, "guardar")
         self.boton_recargar = boton("", t("tip_reload"), self.recargar, "recargar")
         self.boton_ayuda = boton("", t("tip_help"), self.mostrar_ayuda, "ayuda")
-        fila1.addWidget(self.boton_carpeta)
         fila1.addWidget(self.combo, 1)
         fila1.addWidget(self.boton_guardar)
         fila1.addWidget(self.boton_recargar)
@@ -198,6 +233,8 @@ class PanelGaleria(DockWidget):
         self.aviso = QLabel()
         self.aviso.setWordWrap(True)
         self.aviso.setAlignment(Qt.AlignCenter)
+        self.aviso.setTextFormat(Qt.RichText)
+        self.aviso.linkActivated.connect(self._enlace_aviso)
         self.aviso.hide()
         capa.addWidget(self.aviso)
 
@@ -233,6 +270,7 @@ class PanelGaleria(DockWidget):
         busqueda = self.buscar.text()
         tam = self.deslizador.value()
         self._construir_interfaz(tam)
+        self.rellenar_galerias()
         self.seccion_guardada = seccion
         self.buscar.blockSignals(True)
         self.buscar.setText(busqueda)
@@ -247,15 +285,175 @@ class PanelGaleria(DockWidget):
     def canvasChanged(self, canvas):
         pass
 
-    # --- carpeta y escaneo ---
-    def elegir_carpeta(self):
-        inicio = self.carpeta if os.path.isdir(self.carpeta) else os.path.expanduser("~")
-        carpeta = QFileDialog.getExistingDirectory(self, t("dlg_choose_folder"), inicio)
-        if carpeta:
-            self.carpeta = os.path.normpath(carpeta)
-            guardar_ajuste("carpeta", self.carpeta)
-            self.recargar()
+    # --- galerías ---
+    def rellenar_galerias(self, renombres=None):
+        """Rellena el desplegable de galerías con la lista guardada. Devuelve True si cambió la carpeta."""
+        if renombres and self.activa in renombres:
+            self.activa = renombres[self.activa]
+        lista = galerias()
+        if not buscar_galeria(lista, self.activa):
+            self.activa = lista[0]["nombre"] if lista else ""
+        self.combo_galeria.blockSignals(True)
+        self.combo_galeria.clear()
+        for g in lista:
+            existe = os.path.isdir(g["carpeta"])
+            self.combo_galeria.addItem(icono("carpeta" if existe else "aviso"), g["nombre"])
+            consejo = g["carpeta"] if existe else t("tip_gallery_missing", folder=g["carpeta"])
+            self.combo_galeria.setItemData(self.combo_galeria.count() - 1, consejo, Qt.ToolTipRole)
+        if not lista:
+            self.combo_galeria.addItem(t("gallery_none"))
+            self.combo_galeria.setEnabled(False)
+        else:
+            self.combo_galeria.setEnabled(True)
+            self.combo_galeria.setCurrentIndex([g["nombre"] for g in lista].index(self.activa))
+        self.combo_galeria.blockSignals(False)
+        g = buscar_galeria(lista, self.activa)
+        carpeta = g["carpeta"] if g else ""
+        self.combo_galeria.setToolTip(carpeta or t("tip_no_folder"))
+        cambio = carpeta != self.carpeta
+        self.carpeta = carpeta
+        return cambio
 
+    def activar_galeria(self, nombre_galeria):
+        """Cambia a otra galería y recupera su categoría y su tamaño de miniaturas."""
+        self.activa = nombre_galeria
+        guardar_ajuste("galeria_activa", nombre_galeria)
+        self.rellenar_galerias()
+        guardar_ajuste("carpeta", self.carpeta)   # carpeta activa, para otros plugins (p. ej. Expresiones)
+        g = buscar_galeria(galerias(), nombre_galeria) or {}
+        self.seccion_guardada = g.get("seccion", "")
+        self.combo.blockSignals(True)
+        self.combo.clear()                       # así recargar() usa la categoría de esta galería
+        self.combo.blockSignals(False)
+        self.deslizador.blockSignals(True)
+        self.deslizador.setValue(tamano_galeria(g))
+        self.deslizador.blockSignals(False)
+        self.aplicar_tamano(self.deslizador.value())
+        self.recargar()
+
+    def _cambio_galeria(self, indice):
+        nombre_galeria = self.combo_galeria.itemText(indice)
+        if indice >= 0 and nombre_galeria != self.activa:
+            self.activar_galeria(nombre_galeria)
+
+    def menu_galerias(self, posicion_global):
+        m = QMenu(self)
+        m.addAction(icono("guardar"), t("menu_gallery_new"), self.nueva_galeria)
+        m.addAction(icono("carpeta"), t("menu_gallery_add"), self.anadir_galeria)
+        if self.activa:
+            m.addSeparator()
+            titulo = m.addAction(self.activa)
+            titulo.setEnabled(False)
+            m.addAction(t("menu_gallery_folder"), self.cambiar_carpeta)
+            m.addAction(t("menu_gallery_rename"), self.renombrar_galeria)
+            ver = m.addAction(t("menu_gallery_show"), lambda: os.startfile(self.carpeta))
+            ver.setEnabled(os.path.isdir(self.carpeta))
+            m.addSeparator()
+            m.addAction(t("menu_gallery_remove"), self.quitar_galeria)
+        m.exec_(posicion_global)
+
+    def _carpeta_de_inicio(self):
+        if os.path.isdir(self.carpeta):
+            return os.path.dirname(self.carpeta)
+        return os.path.join(os.path.expanduser("~"), "Pictures")
+
+    def nueva_galeria(self):
+        dialogo = DialogoNuevaGaleria(self, self._carpeta_de_inicio())
+        while True:
+            if dialogo.exec_() != QDialog.Accepted:
+                return
+            nom = limpiar_nombre(dialogo.nombre.text())
+            if not nom:
+                QMessageBox.information(self, t("app_title"), t("msg_missing_name"))
+                continue
+            if buscar_galeria(galerias(), nom):
+                QMessageBox.information(self, t("app_title"), t("msg_gallery_exists", name=nom))
+                continue
+            break
+        carpeta = os.path.normpath(os.path.join(dialogo.lugar.text().strip(), nom))
+        try:
+            os.makedirs(carpeta, exist_ok=True)
+        except OSError:
+            QMessageBox.warning(self, t("app_title"), t("msg_cannot_create", folder=carpeta) + "\n\n"
+                                + t("msg_windows_blocked"))
+            return
+        self._agregar(nom, carpeta)
+
+    def anadir_galeria(self):
+        carpeta = QFileDialog.getExistingDirectory(self, t("dlg_add_folder"), self._carpeta_de_inicio())
+        if not carpeta:
+            return
+        carpeta = os.path.normpath(carpeta)
+        lista = galerias()
+        repetida = next((g for g in lista if misma_ruta(g["carpeta"], carpeta)), None)
+        if repetida:
+            QMessageBox.information(self, t("app_title"), t("msg_gallery_already", name=repetida["nombre"]))
+            self.activar_galeria(repetida["nombre"])
+            return
+        base = limpiar_nombre(os.path.basename(carpeta)) or t("app_title")
+        nom, n = base, 2
+        while buscar_galeria(lista, nom):
+            nom, n = "%s (%d)" % (base, n), n + 1
+        self._agregar(nom, carpeta)
+
+    def _agregar(self, nom, carpeta):
+        lista = galerias()
+        lista.append({"nombre": nom, "carpeta": carpeta, "seccion": "", "tamano": self.deslizador.value()})
+        guardar_galerias(lista)
+        self.activar_galeria(nom)
+
+    def cambiar_carpeta(self):
+        """Apunta la galería activa a otra carpeta; conserva nombre y ajustes. No mueve imágenes."""
+        if not self.activa:
+            return
+        inicio = self.carpeta if os.path.isdir(self.carpeta) else self._carpeta_de_inicio()
+        carpeta = QFileDialog.getExistingDirectory(self, t("dlg_change_folder", name=self.activa), inicio)
+        if not carpeta:
+            return
+        lista = galerias()
+        g = buscar_galeria(lista, self.activa)
+        if g is None:
+            return
+        g["carpeta"] = os.path.normpath(carpeta)
+        guardar_galerias(lista)
+        self.activar_galeria(self.activa)
+
+    def renombrar_galeria(self):
+        if not self.activa:
+            return
+        viejo = self.activa
+        texto, ok = QInputDialog.getText(self, t("rename_title"), t("rename_label"), QLineEdit.Normal, viejo)
+        nuevo = limpiar_nombre(texto) if ok else ""
+        if not nuevo or nuevo == viejo:
+            return
+        lista = galerias()
+        if buscar_galeria(lista, nuevo):
+            QMessageBox.information(self, t("app_title"), t("msg_gallery_exists", name=nuevo))
+            return
+        g = buscar_galeria(lista, viejo)
+        if g is None:
+            return
+        g["nombre"] = nuevo
+        self.activa = nuevo
+        guardar_ajuste("galeria_activa", nuevo)
+        guardar_galerias(lista, renombres={viejo: nuevo})
+
+    def quitar_galeria(self):
+        if not self.activa:
+            return
+        r = QMessageBox.question(self, t("app_title"), t("msg_gallery_remove", name=self.activa))
+        if r != QMessageBox.Yes:
+            return
+        lista = [g for g in galerias() if g["nombre"] != self.activa]
+        guardar_galerias(lista)
+        self.activar_galeria(lista[0]["nombre"] if lista else "")
+
+    def _enlace_aviso(self, enlace):
+        acciones = {"nueva": self.nueva_galeria, "anadir": self.anadir_galeria, "carpeta": self.cambiar_carpeta}
+        if enlace in acciones:
+            acciones[enlace]()
+
+    # --- carpeta y escaneo ---
     def _programar_recarga(self, _ruta=None):
         self.retardo.start()
 
@@ -283,18 +481,22 @@ class PanelGaleria(DockWidget):
         self.combo.blockSignals(False)
 
         if not self.carpeta:
-            self._avisar(t("msg_no_folder"))
+            self._avisar(t("msg_no_folder"), [("nueva", t("menu_gallery_new")), ("anadir", t("menu_gallery_add"))])
         elif not os.path.isdir(self.carpeta):
-            self._avisar(t("msg_folder_missing", folder=self.carpeta))
+            self._avisar(t("msg_folder_missing", name=self.activa, folder=self.carpeta),
+                         [("carpeta", t("link_find_folder"))])
         elif not self.archivos:
             self._avisar(t("msg_folder_empty"))
         else:
             self.aviso.hide()
-        self.boton_carpeta.setToolTip(self.carpeta or t("tip_no_folder"))
         self.poblar()
 
-    def _avisar(self, texto):
-        self.aviso.setText(texto)
+    def _avisar(self, texto, enlaces=()):
+        """Muestra un aviso sobre la cuadrícula; los enlaces son (acción, texto) que se pueden pulsar."""
+        cuerpo = html.escape(texto).replace("\n", "<br>")
+        if enlaces:
+            cuerpo += "<br>" + " · ".join('<a href="%s">%s</a>' % (a, html.escape(x)) for a, x in enlaces)
+        self.aviso.setText(cuerpo)
         self.aviso.show()
 
     # --- cuadrícula ---
@@ -364,10 +566,10 @@ class PanelGaleria(DockWidget):
         self.lista.setIconSize(QSize(tam, tam))
         alto_texto = self.lista.fontMetrics().height() + 4 if self.mostrar_nombres else 0
         self.lista.setGridSize(QSize(tam + 10, tam + 8 + alto_texto))
-        guardar_ajuste("tamano", str(tam))
+        actualizar_galeria(self.activa, tamano=tam)
 
     def _cambio_seccion(self, _indice):
-        guardar_ajuste("seccion", self._seccion())
+        actualizar_galeria(self.activa, seccion=self._seccion())
         self.poblar()
 
     def _cambio_nombres(self, activo):
@@ -415,7 +617,20 @@ class PanelGaleria(DockWidget):
         m.addAction(t("menu_insert_layer"), lambda: self.insertar_capas(rutas))
         m.addAction(t("menu_open_document"), lambda: self.abrir(rutas))
         m.addAction(t("menu_show_in_explorer"), lambda: self.explorador(item.data(RUTA)))
+        m.addSeparator()
+        m.addAction(t("menu_delete") if len(rutas) == 1 else t("menu_delete_n", n=len(rutas)),
+                    lambda: self.eliminar(rutas))
         m.exec_(self.lista.viewport().mapToGlobal(posicion))
+
+    def eliminar(self, rutas):
+        """Manda las imágenes a la Papelera (se pueden recuperar)."""
+        texto = t("msg_delete", name=nombre(rutas[0])) if len(rutas) == 1 else t("msg_delete_n", n=len(rutas))
+        if QMessageBox.question(self, t("app_title"), texto) != QMessageBox.Yes:
+            return
+        fallos = [r for r in rutas if not a_papelera(r)]
+        if fallos:
+            QMessageBox.warning(self, t("app_title"), t("msg_delete_failed", name=", ".join(nombre(r) for r in fallos)))
+        self.recargar()
 
     def copiar_nombres(self, rutas):
         texto = ", ".join(nombre(r) for r in rutas)
@@ -527,7 +742,8 @@ class DialogoAyuda(QDialog):
         pestanas.setIconSize(QSize(22, 22))
 
         # Pestaña «Estado»: su icono resume todo (verde, naranja o rojo).
-        estado = estado_instalacion(getattr(padre, "carpeta", ""), len(getattr(padre, "archivos", [])))
+        estado = estado_instalacion(getattr(padre, "activa", ""), getattr(padre, "carpeta", ""),
+                                    len(getattr(padre, "archivos", [])))
         tipos = {tipo for tipo, _ in estado}
         resumen = "mal" if "mal" in tipos else ("aviso" if "aviso" in tipos else "ok")
         pagina, capa = self._pagina(t("status_title"))
@@ -770,6 +986,13 @@ def icono(nombre):
             p.drawPolygon(QPolygonF([QPointF(cx, cy - r), QPointF(cx + c, cy - c), QPointF(cx + r, cy),
                                      QPointF(cx + c, cy + c), QPointF(cx, cy + r), QPointF(cx - c, cy + c),
                                      QPointF(cx - r, cy), QPointF(cx - c, cy - c)]))
+    elif nombre == "galerias":         # varias galerías: verde azulado con dos cuadros apilados
+        circulo("#00897b")
+        p.setPen(QPen(blanco, 4))
+        p.setBrush(QColor("#00897b"))
+        p.drawRoundedRect(14, 14, 26, 22, 4, 4)
+        p.setBrush(blanco)
+        p.drawRoundedRect(24, 26, 26, 22, 4, 4)
     elif nombre == "carpeta":          # carpeta amarilla
         p.setPen(Qt.NoPen)
         p.setBrush(QColor("#d99a1e"))
@@ -843,6 +1066,47 @@ class DialogoGuardar(QDialog):
         self.nombre.setFocus()
 
 
+class DialogoNuevaGaleria(QDialog):
+    """Pide el nombre de la galería y dónde crear su carpeta (por defecto, junto a la galería activa)."""
+
+    def __init__(self, padre, lugar):
+        super().__init__(padre)
+        self.setWindowTitle(t("new_gallery_title"))
+        form = QFormLayout(self)
+        self.nombre = QLineEdit()
+        self.nombre.setMinimumWidth(260)
+        form.addRow(t("new_gallery_name"), self.nombre)
+        fila = QHBoxLayout()
+        self.lugar = QLineEdit(lugar)
+        examinar = QToolButton()
+        examinar.setIcon(icono("carpeta"))
+        examinar.clicked.connect(self._examinar)
+        fila.addWidget(self.lugar, 1)
+        fila.addWidget(examinar)
+        form.addRow(t("new_gallery_place"), fila)
+        self.resultado = QLabel()
+        self.resultado.setEnabled(False)
+        self.resultado.setWordWrap(True)
+        form.addRow(self.resultado)
+        botones = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        botones.accepted.connect(self.accept)
+        botones.rejected.connect(self.reject)
+        form.addRow(botones)
+        self.nombre.textChanged.connect(self._actualizar)
+        self.lugar.textChanged.connect(self._actualizar)
+        self._actualizar()
+        self.nombre.setFocus()
+
+    def _examinar(self):
+        carpeta = QFileDialog.getExistingDirectory(self, t("dlg_choose_place"), self.lugar.text())
+        if carpeta:
+            self.lugar.setText(os.path.normpath(carpeta))
+
+    def _actualizar(self, *_):
+        nom = limpiar_nombre(self.nombre.text()) or "…"
+        self.resultado.setText(t("new_gallery_hint", folder=os.path.join(self.lugar.text().strip(), nom)))
+
+
 ESTILO_ARCHIVO = "galeria-maniqui.json"   # nombre del estilo dentro de la carpeta de AI Diffusion
 
 
@@ -886,13 +1150,17 @@ def leer_json(ruta):
         return {}
 
 
-def estado_instalacion(carpeta, num_imagenes):
+def estado_instalacion(nombre_galeria, carpeta, num_imagenes):
     """Filas (tipo, texto) del resumen de la ayuda. tipo: ok (verde), aviso (naranja), mal (rojo)."""
     filas = []
     if carpeta and os.path.isdir(carpeta):
-        filas.append(("ok", t("status_folder", folder=html.escape(carpeta), count=num_imagenes)))
+        filas.append(("ok", t("status_folder", name=html.escape(nombre_galeria), folder=html.escape(carpeta),
+                              count=num_imagenes)))
     else:
         filas.append(("mal", t("status_no_folder")))
+    num_galerias = len(galerias())
+    if num_galerias > 1:
+        filas.append(("ok", t("status_galleries", count=num_galerias)))
 
     plugin_ia, estilos = rutas_ia()
     if not os.path.isdir(plugin_ia):
@@ -934,11 +1202,90 @@ def leer_ajuste(clave, defecto=""):
 def guardar_ajuste(clave, valor):
     datos = leer_json(RUTA_AJUSTES)
     datos[clave] = str(valor)
+    escribir_ajustes(datos)
+
+
+def escribir_ajustes(datos):
     try:
         with open(RUTA_AJUSTES, "w", encoding="utf-8") as f:
             json.dump(datos, f, ensure_ascii=False, indent=4)
     except OSError:
         pass
+
+
+# --- lista de galerías ---
+# En el archivo de ajustes: "galerias" = [{"nombre", "carpeta", "seccion", "tamano"}], "galeria_activa" = nombre
+# y "carpeta" = carpeta de la galería activa (la leen otros plugins, como el de Expresiones).
+def galerias():
+    """Lista de galerías guardada. La primera vez la crea a partir de la carpeta única de versiones anteriores."""
+    datos = leer_json(RUTA_AJUSTES)
+    lista = datos.get("galerias")
+    if isinstance(lista, list):
+        return [g for g in lista if isinstance(g, dict) and g.get("nombre") and isinstance(g.get("carpeta"), str)]
+    carpeta = leer_ajuste("carpeta", "")
+    if not carpeta:
+        por_defecto = os.path.join(os.path.expanduser("~"), "Pictures", "Referencias")
+        carpeta = por_defecto if os.path.isdir(por_defecto) else ""
+    if not carpeta:
+        return []
+    g = {"nombre": limpiar_nombre(os.path.basename(os.path.normpath(carpeta))) or "Referencias",
+         "carpeta": carpeta, "seccion": leer_ajuste("seccion", ""), "tamano": tamano_galeria({"tamano": leer_ajuste("tamano", "110")})}
+    datos["galerias"] = [g]
+    datos["galeria_activa"] = g["nombre"]
+    datos["carpeta"] = carpeta
+    escribir_ajustes(datos)
+    return [g]
+
+
+def buscar_galeria(lista, nombre_galeria):
+    return next((g for g in lista if g["nombre"] == nombre_galeria), None) if nombre_galeria else None
+
+
+def tamano_galeria(g):
+    try:
+        return max(48, min(256, int(g.get("tamano", 110))))
+    except (TypeError, ValueError):
+        return 110
+
+
+def misma_ruta(a, b):
+    return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
+
+
+def guardar_galerias(lista, renombres=None):
+    """Guarda la lista y actualiza los paneles abiertos (uno por ventana de Krita)."""
+    datos = leer_json(RUTA_AJUSTES)
+    datos["galerias"] = lista
+    activa = buscar_galeria(lista, datos.get("galeria_activa", ""))
+    datos["carpeta"] = activa["carpeta"] if activa else ""
+    escribir_ajustes(datos)
+    for panel in list(PANELES):
+        try:
+            if panel.rellenar_galerias(renombres):
+                panel.recargar()
+        except RuntimeError:   # panel ya cerrado por Krita
+            PANELES.discard(panel)
+
+
+def actualizar_galeria(nombre_galeria, **campos):
+    """Guarda en la galería sus ajustes propios (categoría, tamaño) sin avisar a los paneles."""
+    if not nombre_galeria:
+        return
+    datos = leer_json(RUTA_AJUSTES)
+    for g in datos.get("galerias") or []:
+        if isinstance(g, dict) and g.get("nombre") == nombre_galeria:
+            if all(g.get(k) == v for k, v in campos.items()):
+                return
+            g.update(campos)
+            escribir_ajustes(datos)
+            return
+
+
+def galeria_activa():
+    """(nombre, carpeta) de la galería activa. Pensado para otros plugins: from galeria_referencias.galeria import ..."""
+    datos = leer_json(RUTA_AJUSTES)
+    g = buscar_galeria(galerias(), datos.get("galeria_activa", ""))
+    return (g["nombre"], g["carpeta"]) if g else ("", "")
 
 
 # --- idiomas ---
@@ -1050,6 +1397,11 @@ AYUDA = [
     ("fila", "help_btn_names", "nombres"),
     ("fila", "help_btn_help", "ayuda"),
     ("fila", "help_btn_other", ""),
+    ("pestana", "help_galleries", "galerias"),
+    ("fila", "help_galleries_1", ""),
+    ("fila", "help_galleries_2", ""),
+    ("fila", "help_galleries_3", ""),
+    ("fila", "help_galleries_4", ""),
     ("pestana", "help_categories", "carpeta"),
     ("fila", "help_categories_1", ""),
     ("fila", "help_categories_2", ""),

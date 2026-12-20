@@ -15,6 +15,9 @@ Anything you add, delete or rename in the folder shows up on its own.
 - 🖱️ **Click** an image to copy its name, ready to paste into an AI prompt (**Ctrl+click** for several).
 - 🎯 **Drag** a thumbnail onto the canvas to add it. **Right click** for more: copy image, insert as layer,
   open as document, show in Explorer.
+- 🗂️ **Several galleries**, each with its own folder (for example, one per character). Switch with the top
+  drop-down; the button next to it creates a gallery, adds a folder, changes its folder, renames it or removes it
+  from the list (never deletes images). Each gallery remembers its category and thumbnail size.
 - 📁 Each **subfolder is a category**. Search by name. Adjustable thumbnail size.
 - 💾 **Green button**: saves the canvas selection (or the whole canvas) to the gallery, with the name and
   category you choose. The new image is briefly highlighted.
@@ -37,7 +40,8 @@ overwrites it.
 3. Double-click **`INSTALAR.bat`** (install). `COMPROBAR.bat` (check) shows the status without
    changing anything; `DESINSTALAR.bat` (uninstall) removes the plugin.
 4. Open Krita. If the panel does not show: *Settings → Dockers → Reference Gallery*.
-5. Click **Folder…** in the panel and choose your images folder.
+5. Click the galleries button (top right of the panel) → **New gallery…** or **Add existing folder…**.
+   If you used an earlier version, your folder is already there as the first gallery.
 
 The installer needs Python 3.8+ (it uses the AI Diffusion server's Python if there is one). Without
 Python, install by hand: copy the contents of the `plugin` folder into `%APPDATA%\krita\pykrita`,
@@ -65,6 +69,9 @@ referencia). Lo que añadas, borres o renombres en la carpeta aparece solo.
 - 🖱️ **Clic** en una imagen: copia su nombre para pegarlo en el prompt de la IA (**Ctrl+clic**: varias).
 - 🎯 **Arrastrar** una miniatura al lienzo la añade. **Clic derecho**: copiar imagen, insertar como capa,
   abrir como documento, mostrar en el Explorador.
+- 🗂️ **Varias galerías**, cada una con su carpeta (por ejemplo, una por personaje). Se cambia con el desplegable
+  de arriba; el botón de al lado crea una galería, añade una carpeta, cambia su carpeta, la renombra o la quita de
+  la lista (nunca borra imágenes). Cada galería recuerda su categoría y su tamaño de miniaturas.
 - 📁 Cada **subcarpeta es una categoría**. Buscador por nombre. Tamaño de miniaturas ajustable.
 - 💾 **Botón verde**: guarda en la galería la selección del lienzo (o el lienzo entero), con el nombre y
   la categoría que elijas. La imagen nueva se marca en verde un momento.
@@ -85,7 +92,8 @@ cualquier modelo. No se descarga nada y, si cambias el estilo, la galería no lo
 3. Doble clic en **`INSTALAR.bat`**. `COMPROBAR.bat` dice cómo está todo sin cambiar nada;
    `DESINSTALAR.bat` quita el plugin.
 4. Abre Krita. Si el panel no aparece: *Preferencias → Paneles → Galería de referencias*.
-5. Pulsa **Carpeta…** en el panel y elige la carpeta de tus imágenes.
+5. Pulsa el botón de galerías (arriba a la derecha del panel) → **Nueva galería…** o **Añadir carpeta existente…**.
+   Si usabas una versión anterior, tu carpeta ya aparece como primera galería.
 
 El instalador necesita Python 3.8 o superior (usa el del servidor de AI Diffusion si lo hay). Sin
 Python, a mano: copia el contenido de la carpeta `plugin` en `%APPDATA%\krita\pykrita`, activa

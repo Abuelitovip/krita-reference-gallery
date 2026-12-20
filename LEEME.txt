@@ -38,7 +38,7 @@ Cómo instalar
        %APPDATA%\krita\copias_plugin\galeria_referencias_antes_FECHA
        y conserva los idiomas que hubieras añadido tú.
   5. Abre Krita. Si el panel no aparece: Preferencias > Paneles > Galería de referencias.
-  6. En el panel pulsa "Carpeta…" y elige la carpeta con tus imágenes.
+  6. En el panel pulsa el botón de galerías (arriba a la derecha) -> "Nueva galería…" o "Añadir carpeta existente…".
 
 Instalar a mano (sin Python)
 ----------------------------

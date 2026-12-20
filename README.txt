@@ -26,7 +26,7 @@ How to install
      %APPDATA%\krita\pykrita\galeria_referencias and enables it. A previous version is
      backed up first, and any languages you added are kept.
   5. Open Krita. If the panel does not show: Settings > Dockers > Reference Gallery.
-  6. In the panel click "Folder…" and choose your images folder.
+  6. In the panel click the galleries button (top right) -> "New gallery…" or "Add existing folder…".
 
   The installer needs Python 3.8+ (it uses the AI Diffusion server's Python if present).
   Without Python: close Krita, copy the contents of the "plugin" folder into
