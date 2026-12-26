@@ -894,6 +894,7 @@ class DialogoAyuda(QDialog):
         etiqueta = QLabel(texto)
         etiqueta.setWordWrap(True)
         etiqueta.setTextFormat(Qt.RichText)
+        etiqueta.setOpenExternalLinks(True)
         fila.addWidget(marca)
         fila.addWidget(etiqueta, 1)
         return fila
@@ -1019,6 +1020,13 @@ def icono(nombre):
             p.drawPolygon(QPolygonF([QPointF(cx, cy - r), QPointF(cx + c, cy - c), QPointF(cx + r, cy),
                                      QPointF(cx + c, cy + c), QPointF(cx, cy + r), QPointF(cx - c, cy + c),
                                      QPointF(cx - r, cy), QPointF(cx - c, cy - c)]))
+    elif nombre == "tab_web":          # pestaña Web de ideas: azul con un globo terráqueo
+        circulo("#1e88e5")
+        p.setPen(QPen(blanco, 3))
+        p.setBrush(Qt.NoBrush)
+        p.drawEllipse(14, 14, 36, 36)
+        p.drawEllipse(24, 14, 16, 36)
+        p.drawLine(14, 32, 50, 32)
     elif nombre == "galerias":         # varias galerías: verde azulado con dos cuadros apilados
         circulo("#00897b")
         p.setPen(QPen(blanco, 4))
@@ -1445,6 +1453,14 @@ AYUDA = [
     ("fila", "help_ai_3", ""),
     ("fila", "help_ai_4", "guardar"),
     ("fila", "help_ai_5", ""),
+    ("pestana", "help_web", "tab_web"),
+    ("fila", "help_web_1", ""),
+    ("fila", "help_web_2", ""),
+    ("fila", "help_web_3", ""),
+    ("fila", "help_web_4", ""),
+    ("fila", "help_web_5", ""),
+    ("fila", "help_web_6", ""),
+    ("fila", "help_web_7", ""),
 ]
 
 
