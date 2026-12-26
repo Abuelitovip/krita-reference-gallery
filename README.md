@@ -45,7 +45,7 @@ overwrites it.
 6. Optional: to try it with ready-made images, use **Add existing folder…** and choose `galeria_ejemplo`
    (keep that folder somewhere permanent, for example in Pictures).
 
-**Example gallery:** 136 images in `galeria_ejemplo`: clothes, actions and poses. The file name of the clothes is usually the prompt.
+**Example gallery:** 163 images in `galeria_ejemplo`: clothes, hairstyles, actions and poses. The file name of the clothes is usually the prompt.
 
 The installer needs Python 3.8+ (it uses the AI Diffusion server's Python if there is one). Without
 Python, install by hand: copy the contents of the `plugin` folder into `%APPDATA%\krita\pykrita`,
@@ -101,7 +101,7 @@ cualquier modelo. No se descarga nada y, si cambias el estilo, la galería no lo
 6. Opcional: para probarla con imágenes ya hechas, usa **Añadir carpeta existente…** y elige `galeria_ejemplo`
    (deja antes esa carpeta en un sitio fijo, por ejemplo en Imágenes).
 
-**Galería de ejemplo:** 136 imágenes en `galeria_ejemplo`: ropa, acciones y poses. En la ropa, el nombre del archivo suele ser el prompt.
+**Galería de ejemplo:** 163 imágenes en `galeria_ejemplo`: ropa, peinados, acciones y poses. En la ropa, el nombre del archivo suele ser el prompt.
 
 El instalador necesita Python 3.8 o superior (usa el del servidor de AI Diffusion si lo hay). Sin
 Python, a mano: copia el contenido de la carpeta `plugin` en `%APPDATA%\krita\pykrita`, activa

@@ -74,4 +74,4 @@ Contenido
   INSTALAR.bat / DESINSTALAR.bat / COMPROBAR.bat               lanzadores (doble clic)
   herramientas\instalar.py, herramientas\lanzar.ps1            el instalador
   plugin\galeria_referencias, plugin\galeria_referencias.desktop  el complemento para Krita
-  galeria_ejemplo                                              136 imágenes: ropa, acciones y poses
+  galeria_ejemplo                                              163 imágenes: ropa, peinados, acciones y poses
