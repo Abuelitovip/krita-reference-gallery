@@ -42,6 +42,11 @@ overwrites it.
 4. Open Krita. If the panel does not show: *Settings → Dockers → Reference Gallery*.
 5. Click the galleries button (top right of the panel) → **New gallery…** or **Add existing folder…**.
    If you used an earlier version, your folder is already there as the first gallery.
+6. Optional: to try it with ready-made images, use **Add existing folder…** and choose `galeria_ejemplo`
+   (keep that folder somewhere permanent, for example in Pictures).
+
+**Example gallery:** 63 images in `galeria_ejemplo`: clothes, actions and a wooden mannequin in several
+poses. Clothes and actions were made with AI, and the file name is usually the prompt.
 
 The installer needs Python 3.8+ (it uses the AI Diffusion server's Python if there is one). Without
 Python, install by hand: copy the contents of the `plugin` folder into `%APPDATA%\krita\pykrita`,
@@ -94,6 +99,11 @@ cualquier modelo. No se descarga nada y, si cambias el estilo, la galería no lo
 4. Abre Krita. Si el panel no aparece: *Preferencias → Paneles → Galería de referencias*.
 5. Pulsa el botón de galerías (arriba a la derecha del panel) → **Nueva galería…** o **Añadir carpeta existente…**.
    Si usabas una versión anterior, tu carpeta ya aparece como primera galería.
+6. Opcional: para probarla con imágenes ya hechas, usa **Añadir carpeta existente…** y elige `galeria_ejemplo`
+   (deja antes esa carpeta en un sitio fijo, por ejemplo en Imágenes).
+
+**Galería de ejemplo:** 63 imágenes en `galeria_ejemplo`: ropa, acciones y un maniquí de madera en varias
+poses. La ropa y las acciones están hechas con IA, y el nombre del archivo suele ser el prompt.
 
 El instalador necesita Python 3.8 o superior (usa el del servidor de AI Diffusion si lo hay). Sin
 Python, a mano: copia el contenido de la carpeta `plugin` en `%APPDATA%\krita\pykrita`, activa

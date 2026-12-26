@@ -39,6 +39,8 @@ Cómo instalar
        y conserva los idiomas que hubieras añadido tú.
   5. Abre Krita. Si el panel no aparece: Preferencias > Paneles > Galería de referencias.
   6. En el panel pulsa el botón de galerías (arriba a la derecha) -> "Nueva galería…" o "Añadir carpeta existente…".
+  7. (Opcional) Para probarla con imágenes ya hechas, añade la carpeta galeria_ejemplo.
+     Ponla antes en un sitio fijo, por ejemplo en Imágenes.
 
 Instalar a mano (sin Python)
 ----------------------------
@@ -72,3 +74,4 @@ Contenido
   INSTALAR.bat / DESINSTALAR.bat / COMPROBAR.bat               lanzadores (doble clic)
   herramientas\instalar.py, herramientas\lanzar.ps1            el instalador
   plugin\galeria_referencias, plugin\galeria_referencias.desktop  el complemento para Krita
+  galeria_ejemplo                                              63 imágenes: ropa, acciones y maniquí
